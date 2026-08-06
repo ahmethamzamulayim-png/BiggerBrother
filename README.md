@@ -126,6 +126,25 @@ again needs a driver.
 both are a permanent machine-wide weakening. `--inspect` gets request contents
 from inside the browser instead, and only for browsers, only while running.
 
+**`--inspect` cannot use your normal browser profile.** It launches a separate,
+empty profile at `%LOCALAPPDATA%\BiggerBrother\inspect-profile`, because Chromium
+refuses `--remote-debugging-port` on the default profile. That refusal is a
+security feature, not an obstacle to route around: the debugging port is
+unauthenticated local control of the browser, so anything able to reach it could
+read every cookie and session token you hold. Pointing it at your signed-in
+profile would hand your sessions to any process on the machine.
+
+The practical consequence is that cookies you see are the ones sites set on a
+fresh profile during that session — a floor, not a ceiling. Your real profile
+carries more. To observe real browsing, either sign in to the inspect profile and
+use it deliberately, or write a browser extension using the `webRequest` API,
+which works in your own profile with no debugging port open. Copying your profile
+mostly does not work: Chrome's app-bound encryption ties cookie values to the
+original profile.
+
+Firefox is not supported by `--inspect` at all; it exposes a different debugging
+protocol.
+
 **Blocks vanish when it exits.** WFP filters live in a dynamic session, so
 closing the collector restores every application's access. That is a safety
 feature, not an oversight — but it means this cannot enforce anything while it
@@ -216,7 +235,7 @@ installer\build.ps1
 | *(no arguments)* | Capture DNS + network traffic, serve the dashboard | yes |
 | `--dashboard` | Browse previously captured data, no capture | no |
 | `--report` | Terminal summary — top talkers, destinations, domains | no |
-| `--inspect [--url X]` | Record browser requests via DevTools Protocol | no |
+| `--inspect [--url X]` | Record browser requests via DevTools Protocol, in a separate profile | no |
 | `--update-data` | Download enrichment datasets and blocklist | no |
 | `--check <ip\|domain>` | Verify enrichment against a known value | no |
 | `--sinkhole` | Local DNS resolver, blocks listed domains, forwards over DoH | yes |
