@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BiggerBrother</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 16'><path d='M1.5 8C5 2.6 8.9 0 12 0s7 2.6 10.5 8c-3.5 5.4-7.4 8-10.5 8S5 13.4 1.5 8Z' fill='none' stroke='%234ade80' stroke-width='1.8'/><circle cx='12' cy='8' r='3.4' fill='%234ade80'/></svg>">
+<style>
+  :root {
+    --bg: #0a0d13;
+    --panel: #111722;
+    --panel-2: #161d2b;
+    --line: #232c3d;
+    --text: #c8d3e3;
+    --dim: #7b8798;
+    --accent: #4ade80;
+    --warn: #fbbf24;
+    --danger: #f87171;
+    --info: #60a5fa;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 13px/1.45 ui-sans-serif, "Segoe UI", system-ui, sans-serif;
+  }
+  header {
+    display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap;
+    padding: 12px 18px; background: var(--panel); border-bottom: 1px solid var(--line);
+    position: sticky; top: 0; z-index: 10;
+  }
+  h1 {
+    font-size: 16px; margin: 0; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--accent); font-weight: 600; display: flex; align-items: center; gap: 0;
+  }
+  /* The "o" of BROTHER, replaced by an eye. Sized in em so it tracks the wordmark. */
+  .eye { width: 1.62em; height: 1.08em; margin: 0 .06em; flex: none; }
+  .eye .lid { fill: none; stroke: currentColor; stroke-width: 1.7; }
+  .eye .iris { fill: currentColor; opacity: .22; }
+  .eye .pupil { fill: currentColor; }
+  .eye .glint { fill: var(--bg); }
+  .eye .scan { stroke: currentColor; stroke-width: 1.4; opacity: .7; stroke-linecap: round; }
+  @media (prefers-reduced-motion: no-preference) {
+    .eye .iris { animation: watch 4.5s ease-in-out infinite; transform-origin: 12px 8px; }
+    @keyframes watch { 0%,100% { opacity: .18; transform: scale(1); } 50% { opacity: .42; transform: scale(1.12); } }
+  }
+  .stat { color: var(--dim); font-size: 12px; }
+  .stat b { color: var(--text); font-variant-numeric: tabular-nums; font-weight: 600; }
+  .spacer { margin-left: auto; }
+  button {
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--line);
+    padding: 5px 11px; border-radius: 5px; cursor: pointer; font-size: 12px; font-family: inherit;
+  }
+  button:hover { border-color: var(--dim); }
+  button.on { border-color: var(--accent); color: var(--accent); }
+  nav { display: flex; gap: 2px; padding: 0 12px; background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  nav button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 9px 13px; color: var(--dim); }
+  nav button.active { color: var(--accent); border-bottom-color: var(--accent); }
+  main { padding: 14px 18px 40px; }
+  .toolbar { display: flex; gap: 10px; margin-bottom: 10px; align-items: center; }
+  input[type=search] {
+    background: var(--panel); border: 1px solid var(--line); color: var(--text);
+    padding: 6px 10px; border-radius: 5px; min-width: 260px; font-family: inherit; font-size: 12px;
+  }
+  .wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); }
+  table { border-collapse: collapse; width: 100%; font-size: 12px; }
+  th {
+    text-align: left; padding: 8px 11px; color: var(--dim); font-weight: 600;
+    text-transform: uppercase; font-size: 10px; letter-spacing: .07em;
+    background: var(--panel-2); border-bottom: 1px solid var(--line); white-space: nowrap;
+    position: sticky; top: 0;
+  }
+  td { padding: 6px 11px; border-bottom: 1px solid rgba(35,44,61,.5); white-space: nowrap; }
+  tr:hover td { background: rgba(96,165,250,.06); }
+  .num { text-align: right; font-variant-numeric: tabular-nums; font-family: ui-monospace, Consolas, monospace; }
+  .mono { font-family: ui-monospace, Consolas, monospace; }
+  .muted { color: var(--dim); }
+  .trunc { max-width: 380px; overflow: hidden; text-overflow: ellipsis; }
+  .tag {
+    display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 10px;
+    font-weight: 600; letter-spacing: .03em;
+  }
+  .t-track { background: rgba(248,113,113,.15); color: var(--danger); }
+  .t-inf   { background: rgba(251,191,36,.15);  color: var(--warn); }
+  .t-ok    { background: rgba(74,222,128,.13);  color: var(--accent); }
+  .t-bad   { background: rgba(248,113,113,.15); color: var(--danger); }
+  .t-none  { background: rgba(123,135,152,.15); color: var(--dim); }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px,1fr)); gap: 10px; margin-bottom: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 7px; padding: 11px 13px; }
+  .card .k { color: var(--dim); font-size: 10px; text-transform: uppercase; letter-spacing: .07em; }
+  .card .v { font-size: 20px; font-variant-numeric: tabular-nums; margin-top: 3px; }
+  .card.alert { border-color: var(--danger); }
+  .card.alert .v { color: var(--danger); }
+  .bar { height: 3px; background: var(--panel-2); border-radius: 2px; overflow: hidden; margin-top: 5px; min-width: 70px; }
+  .bar i { display: block; height: 100%; background: var(--info); }
+  .note { color: var(--dim); font-size: 11px; margin: 10px 0; }
+  .empty { padding: 26px; text-align: center; color: var(--dim); }
+  tr.clickable { cursor: pointer; }
+  tr.clickable:hover td:first-child { box-shadow: inset 2px 0 0 var(--accent); }
+
+  /* Detail drawer */
+  .backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 40; }
+  .drawer {
+    position: fixed; top: 0; right: 0; bottom: 0; width: min(920px, 94vw); z-index: 50;
+    background: var(--bg); border-left: 1px solid var(--line); overflow-y: auto;
+    box-shadow: -18px 0 40px rgba(0,0,0,.5);
+  }
+  .drawer header {
+    position: sticky; top: 0; display: block; padding: 14px 20px;
+    background: var(--panel); border-bottom: 1px solid var(--line);
+  }
+  .drawer h2 { margin: 0 0 3px; font-size: 16px; }
+  .drawer .path { font-family: ui-monospace, Consolas, monospace; font-size: 11px; color: var(--dim); word-break: break-all; }
+  .drawer .body { padding: 16px 20px 40px; }
+  .drawer h3 {
+    font-size: 10px; text-transform: uppercase; letter-spacing: .09em; color: var(--dim);
+    margin: 20px 0 8px; font-weight: 600;
+  }
+  .close {
+    position: absolute; top: 12px; right: 16px; background: none; border: 0;
+    color: var(--dim); font-size: 20px; cursor: pointer; padding: 2px 8px;
+  }
+  .close:hover { color: var(--text); }
+
+  /* Block toggle */
+  .blockbar {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+    padding: 12px 14px; margin-top: 14px;
+  }
+  .blockbar.on { border-color: var(--danger); background: rgba(248,113,113,.07); }
+  .switch { position: relative; width: 46px; height: 25px; flex: none; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute; inset: 0; background: var(--panel-2); border: 1px solid var(--line);
+    border-radius: 25px; transition: .18s; cursor: pointer;
+  }
+  .slider:before {
+    content: ""; position: absolute; height: 17px; width: 17px; left: 3px; top: 3px;
+    background: var(--dim); border-radius: 50%; transition: .18s;
+  }
+  input:checked + .slider { background: rgba(248,113,113,.25); border-color: var(--danger); }
+  input:checked + .slider:before { transform: translateX(21px); background: var(--danger); }
+  input:disabled + .slider { opacity: .4; cursor: not-allowed; }
+  .blockbar .label { font-size: 13px; font-weight: 600; }
+  .blockbar .sub { font-size: 11px; color: var(--dim); flex-basis: 100%; }
+
+  /* Timeline bars */
+  .spark { display: flex; align-items: flex-end; gap: 2px; height: 54px; }
+  .spark div { flex: 1; background: var(--info); min-height: 2px; border-radius: 1px 1px 0 0; opacity: .8; }
+  .spark div:hover { opacity: 1; background: var(--accent); }
+  td button { font-size: 11px; padding: 3px 8px; margin-right: 5px; }
+  td button.on { border-color: var(--danger); color: var(--danger); }
+</style>
+</head>
+<body>
+<header>
+  <h1 aria-label="BiggerBrother"><span aria-hidden="true">BiggerBr</span><svg class="eye" viewBox="0 0 24 16" aria-hidden="true">
+      <path class="scan" d="M12 0v2.4M12 13.6V16M0 8h2.2M21.8 8H24"/>
+      <path class="lid" d="M1.5 8C5 2.6 8.9 0 12 0s7 2.6 10.5 8c-3.5 5.4-7.4 8-10.5 8S5 13.4 1.5 8Z"/>
+      <circle class="iris" cx="12" cy="8" r="3.9"/>
+      <circle class="pupil" cx="12" cy="8" r="2.2"/>
+      <circle class="glint" cx="12.9" cy="7" r=".65"/>
+    </svg><span aria-hidden="true">ther</span></h1>
+  <span class="stat">flows <b id="s-flows">–</b></span>
+  <span class="stat">dns <b id="s-dns">–</b></span>
+  <span class="stat">apps <b id="s-apps">–</b></span>
+  <span class="stat">↑ <b id="s-sent">–</b></span>
+  <span class="stat">↓ <b id="s-recv">–</b></span>
+  <span class="spacer"></span>
+  <span class="stat" id="s-clock"></span>
+  <button id="pause">⏸ Pause</button>
+</header>
+
+<nav>
+  <button data-v="live" class="active">Live</button>
+  <button data-v="apps">Applications</button>
+  <button data-v="orgs">Organizations</button>
+  <button data-v="domains">Domains</button>
+  <button data-v="requests">Requests</button>
+  <button data-v="newtoday">New today</button>
+  <button data-v="private-dns">Private DNS</button>
+  <button data-v="health">Health</button>
+</nav>
+
+<main>
+  <div class="toolbar">
+    <input type="search" id="filter" placeholder="Filter rows…">
+    <span class="muted" id="rowcount"></span>
+  </div>
+  <div id="view"></div>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+let current = 'live', paused = false, filter = '';
+
+const fmtBytes = n => {
+  n = Number(n) || 0;
+  if (n < 1024) return n + ' B';
+  if (n < 1048576) return (n / 1024).toFixed(1) + ' KB';
+  if (n < 1073741824) return (n / 1048576).toFixed(1) + ' MB';
+  return (n / 1073741824).toFixed(2) + ' GB';
+};
+const fmtTime = ms => ms ? new Date(Number(ms)).toLocaleTimeString() : '–';
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+const sigTag = s =>
+  s === 'valid' ? '<span class="tag t-ok">signed</span>'
+  : s === 'unsigned' ? '<span class="tag t-none">unsigned</span>'
+  : `<span class="tag t-bad">${esc(s || '?')}</span>`;
+
+async function get(path) {
+  const r = await fetch(path);
+  if (!r.ok) throw new Error(path + ' → ' + r.status);
+  return r.json();
+}
+
+// `drillKey` makes rows clickable; its value is passed to openApp().
+function table(cols, rows, render, drillKey) {
+  if (!rows.length) return '<div class="wrap"><div class="empty">Nothing captured yet.</div></div>';
+  const head = cols.map(c => `<th${c.num ? ' class="num"' : ''}>${esc(c.label)}</th>`).join('');
+  const body = rows.map(r => {
+    const key = drillKey ? drillKey(r) : null;
+    const attrs = key ? ` class="clickable" data-app="${esc(key)}"` : '';
+    return `<tr${attrs}>` + render(r) + '</tr>';
+  }).join('');
+  return `<div class="wrap"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+}
+
+// Rows are filtered client-side so typing never waits on a round trip.
+const match = r => !filter || JSON.stringify(r).toLowerCase().includes(filter);
+
+const views = {
+  live: async () => {
+    const rows = (await get('/api/live')).filter(match);
+    $('#rowcount').textContent = rows.length + ' flows';
+    return table(
+      [{label:'time'},{label:'app'},{label:'host / ip'},{label:'org'},{label:'cc'},
+       {label:'proto'},{label:'sent',num:1},{label:'recv',num:1}],
+      rows,
+      r => `
+        <td class="mono muted">${fmtTime(r.ts_utc)}</td>
+        <td class="trunc">${esc(r.app)} ${sigTag(r.signature_status)}</td>
+        <td class="mono">${r.hostname ? esc(r.hostname) : esc(r.remote_ip)}:${r.remote_port}
+          ${r.hostname_source === 'dns_inferred' ? '<span class="tag t-inf">inferred</span>' : ''}</td>
+        <td class="trunc">${esc(r.owner || r.asn_org || '')}
+          ${Number(r.tracker) ? '<span class="tag t-track">tracker</span>' : ''}</td>
+        <td class="muted">${esc(r.country || '')}</td>
+        <td class="muted">${esc(r.protocol)}</td>
+        <td class="num">${fmtBytes(r.bytes_sent)}</td>
+        <td class="num">${fmtBytes(r.bytes_recv)}</td>`);
+  },
+
+  apps: async () => {
+    const rows = (await get('/api/apps')).filter(match);
+    $('#rowcount').textContent = rows.length + ' applications — click one for details';
+    return table(
+      [{label:'application'},{label:'signed by'},{label:'dests',num:1},{label:'flows',num:1},
+       {label:'trackers',num:1},{label:'sent',num:1},{label:'recv',num:1},{label:''}],
+      rows,
+      r => `
+        <td class="trunc">${esc(r.app)} ${sigTag(r.signature_status)}
+          ${Number(r.blocked) ? '<span class="tag t-bad">blocked</span>' : ''}</td>
+        <td class="trunc muted">${esc(r.signer || '—')}</td>
+        <td class="num">${r.destinations}</td>
+        <td class="num">${r.flows}</td>
+        <td class="num">${Number(r.trackerFlows) ? `<span class="tag t-track">${r.trackerFlows}</span>` : '<span class="muted">0</span>'}</td>
+        <td class="num">${fmtBytes(r.sent)}</td>
+        <td class="num">${fmtBytes(r.recv)}</td>
+        <td class="muted">›</td>`,
+      r => r.exePath);
+  },
+
+  orgs: async () => {
+    const rows = (await get('/api/orgs')).filter(match);
+    $('#rowcount').textContent = rows.length + ' organizations';
+    const total = rows.reduce((a, r) => a + Number(r.recv || 0), 0) || 1;
+    return table(
+      [{label:'organization'},{label:'share'},{label:'apps',num:1},{label:'ips',num:1},
+       {label:'countries'},{label:'sent',num:1},{label:'recv',num:1}],
+      rows,
+      r => `
+        <td class="trunc">${esc(r.org)} ${Number(r.tracker) ? '<span class="tag t-track">tracker</span>' : ''}</td>
+        <td><div class="bar"><i style="width:${(Number(r.recv||0)/total*100).toFixed(1)}%"></i></div>
+            <span class="muted mono">${(Number(r.recv||0)/total*100).toFixed(1)}%</span></td>
+        <td class="num">${r.apps}</td>
+        <td class="num">${r.ips}</td>
+        <td class="muted trunc">${esc(r.countries || '')}</td>
+        <td class="num">${fmtBytes(r.sent)}</td>
+        <td class="num">${fmtBytes(r.recv)}</td>`);
+  },
+
+  domains: async () => {
+    const rows = (await get('/api/domains')).filter(match);
+    $('#rowcount').textContent = rows.length + ' domains';
+    return table(
+      [{label:'domain'},{label:'registrable'},{label:'owner'},{label:'category'},
+       {label:'app'},{label:'queries',num:1},{label:'last seen'}],
+      rows,
+      r => `
+        <td class="mono trunc">${esc(r.domain)}
+          ${Number(r.tracker) ? '<span class="tag t-track">tracker</span>' : ''}</td>
+        <td class="mono muted">${esc(r.registrable || '')}</td>
+        <td class="trunc">${esc(r.owner || '')}</td>
+        <td class="muted">${esc(r.category || '')}</td>
+        <td class="trunc muted">${esc(r.app)}</td>
+        <td class="num">${r.queries}</td>
+        <td class="mono muted">${fmtTime(r.lastSeen)}</td>`);
+  },
+
+  requests: async () => {
+    const rows = (await get('/api/requests')).filter(match);
+    $('#rowcount').textContent = rows.length + ' requests';
+    const third = rows.filter(r => Number(r.thirdParty)).length;
+    const withCookies = rows.filter(r => Number(r.cookieCount)).length;
+    return `<div class="note">Captured inside the browser via the DevTools protocol — the same data as
+      F12 → Network, with no TLS interception. <b>${third}</b> of ${rows.length} requests went to a
+      third party; <b>${withCookies}</b> carried cookies. Cookie <i>values</i> are never stored, only names.</div>` +
+      table(
+        [{label:'time'},{label:'m'},{label:'url'},{label:'party'},{label:'owner'},
+         {label:'cookies sent'},{label:'set-cookie'},{label:'sent',num:1},{label:'status',num:1}],
+        rows,
+        r => `
+          <td class="mono muted">${fmtTime(r.ts_utc)}</td>
+          <td class="muted">${esc(r.method)}</td>
+          <td class="mono trunc" title="${esc(r.url)}">${esc(r.url)}</td>
+          <td>${Number(r.thirdParty)
+            ? '<span class="tag t-inf">3rd party</span>'
+            : '<span class="tag t-none">1st</span>'}</td>
+          <td class="trunc">${esc(r.owner || r.domain || '')}
+            ${Number(r.tracker) ? '<span class="tag t-track">tracker</span>' : ''}</td>
+          <td class="mono trunc" title="${esc(r.cookiesSent || '')}">${
+            Number(r.cookieCount) ? `<span class="tag t-track">${r.cookieCount}</span> ${esc(r.cookiesSent || '')}` : '<span class="muted">—</span>'}</td>
+          <td class="mono trunc muted">${esc(r.setCookies || '—')}</td>
+          <td class="num">${Number(r.postSize) ? fmtBytes(r.postSize) : '<span class="muted">—</span>'}</td>
+          <td class="num ${Number(r.status) >= 400 ? '' : 'muted'}">${r.status || '–'}</td>`);
+  },
+
+  newtoday: async () => {
+    const rows = (await get('/api/newtoday')).filter(match);
+    $('#rowcount').textContent = rows.length + ' new in last 24h';
+    return table([{label:'kind'},{label:'value'},{label:'first seen'}], rows,
+      r => `
+        <td><span class="tag t-none">${esc(r.kind)}</span></td>
+        <td class="mono">${esc(r.value)}</td>
+        <td class="mono muted">${fmtTime(r.firstSeen)}</td>`);
+  },
+
+  'private-dns': async () => {
+    const rows = (await get('/api/private-dns')).filter(match);
+    $('#rowcount').textContent = rows.length + ' applications';
+    return `<div class="note">Applications with network connections but <b>zero</b> DNS queries through the
+      Windows resolver — they are resolving names over DoH or using hardcoded IPs, so their hostnames
+      are invisible to this tool. Process → IP → owner still applies.</div>` +
+      table([{label:'application'},{label:'destinations',num:1},{label:'flows',num:1},{label:'recv',num:1}], rows,
+        r => `
+          <td class="trunc">${esc(r.app)}</td>
+          <td class="num">${r.destinations}</td>
+          <td class="num">${r.flows}</td>
+          <td class="num">${fmtBytes(r.recv)}</td>`);
+  },
+
+  health: async () => {
+    const h = await get('/api/health');
+    $('#rowcount').textContent = '';
+    const card = (k, v, alert) => `<div class="card${alert ? ' alert' : ''}"><div class="k">${k}</div><div class="v">${v}</div></div>`;
+    const pct = (n, d) => d ? (n / d * 100).toFixed(0) + '%' : '0%';
+    const totalFlows = Number(h.flowsWithHostname) + Number(h.flowsNoHostname);
+    return `
+      <div class="cards">
+        ${card('ETW events lost', h.eventsLost, Number(h.eventsLost) > 0)}
+        ${card('Write queue dropped', h.queueDropped, Number(h.queueDropped) > 0)}
+        ${card('DNS events seen', h.dnsEvents)}
+        ${card('Network events seen', h.networkEvents)}
+        ${card('Uptime', Math.floor(h.uptimeSeconds / 60) + 'm ' + (h.uptimeSeconds % 60) + 's')}
+        ${card('Database size', fmtBytes(h.dbSizeBytes))}
+      </div>
+      <div class="cards">
+        ${card('Flows with hostname', pct(h.flowsWithHostname, totalFlows))}
+        ${card('Hostname inferred', h.flowsInferred, Number(h.flowsInferred) > 0)}
+        ${card('No hostname at all', h.flowsNoHostname)}
+        ${card('No ASN match', h.flowsNoAsn, !h.enrichmentLoaded)}
+      </div>
+      <div class="note">
+        <b>Enrichment datasets:</b> ${esc(h.enrichment)}<br>
+        ${h.enrichmentLoaded ? '' : '<span style="color:var(--warn)">No datasets loaded — run <code>--update-data</code> to fetch them. Organizations will show ASN owners only.</span><br>'}
+        <b>Database:</b> <span class="mono">${esc(h.dbPath)}</span><br>
+        "Inferred" hostnames were resolved by a <i>different</i> process for the same IP within 10 minutes — a
+        reasonable guess, not an observation.
+      </div>`;
+  },
+};
+
+// ---- Application detail drawer -------------------------------------------------
+let openPath = null;
+
+function closeDrawer() {
+  openPath = null;
+  document.querySelectorAll('.drawer, .backdrop').forEach(e => e.remove());
+  if (location.hash) history.replaceState(null, '', location.pathname);
+}
+
+// The open application is reflected in the URL, so a view can be linked or reloaded.
+async function openApp(path) {
+  if (!path) return;
+  openPath = path;
+  history.replaceState(null, '', '#app=' + encodeURIComponent(path));
+  await renderDrawer();
+}
+
+async function renderDrawer() {
+  if (!openPath) return;
+  let data;
+  try { data = await get('/api/app?path=' + encodeURIComponent(openPath)); }
+  catch (e) { return; }
+
+  const d = data.detail;
+  const id = (d.identity && d.identity[0]) || {};
+  const t = (d.totals && d.totals[0]) || {};
+  const peak = Math.max(1, ...d.timeline.map(h => Number(h.recv || 0)));
+
+  const stat = (k, v) => `<div class="card"><div class="k">${k}</div><div class="v">${v}</div></div>`;
+
+  const html = `
+    <div class="backdrop" data-close></div>
+    <aside class="drawer">
+      <header>
+        <button class="close" data-close>&times;</button>
+        <h2>${esc(id.app || openPath)} ${sigTag(id.signatureStatus)}</h2>
+        <div class="path">${esc(openPath)}</div>
+        <div class="blockbar ${data.blocked ? 'on' : ''}">
+          <label class="switch">
+            <input type="checkbox" id="blk" ${data.blocked ? 'checked' : ''} ${data.canBlock ? '' : 'disabled'}>
+            <span class="slider"></span>
+          </label>
+          <span class="label">${data.blocked ? 'Internet access BLOCKED' : 'Internet access allowed'}</span>
+          <span class="sub">${data.canBlock
+            ? 'Enforced by a Windows Filtering Platform rule that exists only while BiggerBrother is running — closing it restores access automatically.'
+            : 'Blocking unavailable: ' + esc(data.reason || 'unknown') + '.'}</span>
+        </div>
+      </header>
+      <div class="body">
+        <div class="cards">
+          ${stat('Signed by', esc(id.signer || '—'))}
+          ${stat('Destinations', t.destinations ?? 0)}
+          ${stat('Flows', t.flows ?? 0)}
+          ${stat('Sent', fmtBytes(t.sent))}
+          ${stat('Received', fmtBytes(t.recv))}
+          ${stat('Tracker flows', t.trackerFlows ?? 0)}
+        </div>
+
+        <h3>Running processes — cut one instance without touching the others</h3>
+        <div class="note">
+          Windows Filtering Platform cannot filter on a process id: at the connection layer it
+          matches on executable path, user account or app container only. Per-process denial
+          therefore works by <b>tearing down that PID's TCP connections</b> rather than preventing
+          them. <b>Cut</b> kills them once; <b>Choke</b> keeps killing them every 0.7s while it is on.
+          IPv4 TCP only — QUIC/UDP and IPv6 are unaffected. For a hard guarantee use the
+          executable-level switch above.
+        </div>
+        ${data.instances && data.instances.length
+          ? table([{label:'pid',num:1},{label:'started'},{label:'live tcp',num:1},{label:'actions'}],
+              data.instances,
+              r => `<td class="num mono">${r.pid}</td>
+                    <td class="mono muted">${fmtTime(r.started)}</td>
+                    <td class="num">${r.connections}</td>
+                    <td>
+                      <button class="cut" data-pid="${r.pid}" ${data.canBlock ? '' : 'disabled'}>Cut now</button>
+                      <button class="choke ${r.choked ? 'on' : ''}" data-pid="${r.pid}" data-on="${r.choked ? 1 : 0}"
+                        ${data.canBlock ? '' : 'disabled'}>${r.choked ? 'Choking ✓' : 'Choke'}</button>
+                    </td>`)
+          : '<div class="wrap"><div class="empty">No running instances of this executable.</div></div>'}
+
+        <h3>Who owns the other end</h3>
+        ${table([{label:'organization'},{label:'ips',num:1},{label:'flows',num:1},{label:'received',num:1}],
+          d.owners,
+          r => `<td class="trunc">${esc(r.owner)} ${Number(r.tracker) ? '<span class="tag t-track">tracker</span>' : ''}</td>
+                <td class="num">${r.ips}</td><td class="num">${r.flows}</td><td class="num">${fmtBytes(r.recv)}</td>`)}
+
+        <h3>Activity — last ${d.timeline.length} hour(s), bytes received</h3>
+        ${d.timeline.length
+          ? `<div class="wrap" style="padding:12px"><div class="spark">${d.timeline.slice().reverse().map(h =>
+              `<div style="height:${Math.max(3, Number(h.recv||0)/peak*100)}%" title="${new Date(Number(h.hour)).toLocaleString()} — ${fmtBytes(h.recv)}"></div>`).join('')}</div></div>`
+          : '<div class="wrap"><div class="empty">No activity recorded.</div></div>'}
+
+        <h3>Destinations</h3>
+        ${table([{label:'target'},{label:'port',num:1},{label:'owner'},{label:'cc'},{label:'sent',num:1},{label:'recv',num:1}],
+          d.destinations,
+          r => `<td class="mono trunc">${esc(r.target)}
+                  ${Number(r.loopback) ? '<span class="tag t-none">local</span>' : ''}
+                  ${r.hostSource === 'dns_inferred' ? '<span class="tag t-inf">inferred</span>' : ''}</td>
+                <td class="num muted">${r.port}</td>
+                <td class="trunc">${esc(r.owner || '')} ${Number(r.tracker) ? '<span class="tag t-track">tracker</span>' : ''}</td>
+                <td class="muted">${esc(r.country || '')}</td>
+                <td class="num">${fmtBytes(r.sent)}</td>
+                <td class="num">${fmtBytes(r.recv)}</td>`)}
+
+        <h3>Names it looked up</h3>
+        ${table([{label:'domain'},{label:'owner'},{label:'queries',num:1},{label:'last seen'}],
+          d.lookups,
+          r => `<td class="mono trunc">${esc(r.domain)} ${Number(r.tracker) ? '<span class="tag t-track">tracker</span>' : ''}</td>
+                <td class="trunc muted">${esc(r.owner || '')}</td>
+                <td class="num">${r.queries}</td>
+                <td class="mono muted">${fmtTime(r.lastSeen)}</td>`)}
+      </div>
+    </aside>`;
+
+  document.querySelectorAll('.drawer, .backdrop').forEach(e => e.remove());
+  document.body.insertAdjacentHTML('beforeend', html);
+
+  document.querySelectorAll('[data-close]').forEach(e => e.onclick = closeDrawer);
+
+  document.querySelectorAll('.cut').forEach(b => b.onclick = async () => {
+    b.disabled = true;
+    const r = await fetch('/api/process/cut', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pid: Number(b.dataset.pid), enabled: true }),
+    }).then(x => x.json());
+    if (!r.ok) alert(r.error);
+    else b.textContent = `Cut ${r.killed}`;
+    setTimeout(renderDrawer, 900);
+  });
+
+  document.querySelectorAll('.choke').forEach(b => b.onclick = async () => {
+    const wanted = b.dataset.on !== '1';
+    b.disabled = true;
+    const r = await fetch('/api/process/choke', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pid: Number(b.dataset.pid), enabled: wanted }),
+    }).then(x => x.json());
+    if (!r.ok) alert(r.error);
+    await renderDrawer();
+  });
+
+  const toggle = $('#blk');
+  if (toggle) toggle.onchange = async e => {
+    const wanted = e.target.checked;
+    e.target.disabled = true;
+    try {
+      const r = await fetch('/api/app/block', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path: openPath, blocked: wanted }),
+      }).then(x => x.json());
+      if (!r.ok) alert('Could not change blocking: ' + (r.error || 'unknown error'));
+    } catch (err) {
+      alert('Could not change blocking: ' + err.message);
+    }
+    await renderDrawer();
+  };
+}
+
+document.addEventListener('click', e => {
+  const row = e.target.closest('tr.clickable');
+  if (row) openApp(row.dataset.app);
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+
+async function refresh() {
+  if (paused) return;
+  try {
+    const s = await get('/api/summary');
+    $('#s-flows').textContent = s.flows;
+    $('#s-dns').textContent = s.dnsEvents;
+    $('#s-apps').textContent = s.processes;
+    $('#s-sent').textContent = fmtBytes(s.bytesSent);
+    $('#s-recv').textContent = fmtBytes(s.bytesRecv);
+    $('#s-clock').textContent = new Date().toLocaleTimeString();
+    $('#view').innerHTML = await views[current]();
+  } catch (e) {
+    $('#view').innerHTML = `<div class="wrap"><div class="empty">Collector not reachable — ${esc(e.message)}</div></div>`;
+  }
+}
+
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.remove('active'));
+  b.classList.add('active');
+  current = b.dataset.v;
+  refresh();
+});
+
+$('#pause').onclick = e => {
+  paused = !paused;
+  e.target.classList.toggle('on', paused);
+  e.target.textContent = paused ? '▶ Resume' : '⏸ Pause';
+  if (!paused) refresh();
+};
+
+$('#filter').oninput = e => { filter = e.target.value.toLowerCase(); refresh(); };
+
+// Restore a linked application view on load.
+if (location.hash.startsWith('#app=')) {
+  const linked = decodeURIComponent(location.hash.slice(5));
+  document.querySelector('nav button[data-v=apps]')?.click();
+  openApp(linked);
+}
+
+refresh();
+setInterval(refresh, 2000);
+</script>
+</body>
+</html>

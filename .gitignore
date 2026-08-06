@@ -1,0 +1,32 @@
+# Build output
+bin/
+obj/
+publish/
+# Installer staging and the 59 MB setup binary — attach it to a GitHub release
+# rather than committing it.
+dist/
+[Dd]ebug/
+[Rr]elease/
+*.user
+*.suo
+.vs/
+
+# Enrichment datasets — downloaded at runtime with `--update-data`, never committed.
+# Several carry licence terms (Tracker Radar is CC BY-NC-SA, Disconnect is GPL-3.0)
+# that redistribution would drag into this repository. See README "Data sources".
+data/
+
+# Captured traffic. This is a complete record of the machine owner's browsing and
+# must never leave the machine.
+*.db
+*.db-wal
+*.db-shm
+*.journal
+outbound-calls.log
+dns-settings-backup.txt
+wfp-filters.journal
+
+# Scratch
+*.log
+*.tmp
+TestResults/

@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>BiggerBrother</AssemblyName>
+    <RootNamespace>BiggerBrother.App</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Embedded so Explorer, the taskbar and shortcuts show the eye instead of the
+         generic .NET placeholder. Regenerate with tools\make-icon.ps1. -->
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <!-- The collector needs Administrator for ETW, but the app itself starts
+         unelevated so it can explain that and offer to restart. -->
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4129.50" />
+  </ItemGroup>
+
+  <!-- Build the collector first, then place it beside the app so the tray can
+       launch it from its own directory in both development and a published build. -->
+  <ItemGroup>
+    <ProjectReference Include="..\BiggerBrother.Collector\BiggerBrother.Collector.csproj"
+                      ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <!-- Development convenience only: put the engine in its own subdirectory so a
+       local run behaves like an install. Never copy it alongside the app — two
+       self-contained builds in one folder overwrite each other's framework
+       assemblies, and the mismatch only surfaces at runtime. -->
+  <Target Name="CopyCollectorOutput" AfterTargets="Build" Condition="'$(PublishDir)' == ''">
+    <ItemGroup>
+      <CollectorPayload Include="..\BiggerBrother.Collector\bin\$(Configuration)\net8.0-windows\**\*.*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(CollectorPayload)"
+          DestinationFolder="$(OutDir)engine\%(RecursiveDir)"
+          SkipUnchangedFiles="true"
+          ContinueOnError="true" />
+  </Target>
+
+</Project>

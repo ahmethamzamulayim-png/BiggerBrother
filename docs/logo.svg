@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="BiggerBrother">
+  <title>BiggerBrother</title>
+
+  <!-- Dark tile so the mark keeps contrast on both light and dark backgrounds. -->
+  <rect width="128" height="128" rx="26" fill="#0a0d13"/>
+  <rect x="1" y="1" width="126" height="126" rx="25" fill="none" stroke="#232c3d" stroke-width="2"/>
+
+  <!-- Reticle: the eye is a scanner, not a mascot. -->
+  <g stroke="#4ade80" stroke-width="4" stroke-linecap="round" opacity=".65">
+    <path d="M64 20v12M64 96v12M20 64h12M96 64h12"/>
+  </g>
+
+  <!-- Eye -->
+  <g transform="translate(64 64)">
+    <path d="M-42 0C-30-19-16-28 0-28S30-19 42 0C30 19 16 28 0 28S-30 19-42 0Z"
+          fill="none" stroke="#4ade80" stroke-width="5" stroke-linejoin="round"/>
+    <circle r="14" fill="#4ade80" opacity=".22"/>
+    <circle r="8" fill="#4ade80"/>
+    <circle cx="3" cy="-3" r="2.4" fill="#0a0d13"/>
+  </g>
+</svg>
