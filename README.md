@@ -58,21 +58,9 @@ MICROSOFT-CORP-MSN         1.7%       3    6  US    16.2 KB  112.5 KB
 ANTHROPIC                  0.3%       2    1  US   791.5 KB  22.0 KB
 ```
 
----
 
-## Is this original? No — and here is the prior art
 
-This is a Windows-native implementation of a well-established idea. If you want a
-finished product, use one of these instead:
 
-| Project | Overlap |
-|---|---|
-| Commercial and open-source **kernel-driver firewalls** | The mature category. They ship a signed WFP callout driver, which buys per-process enforcement and interactive prompts. See "What this cannot do" below. |
-| **[simplewall](https://github.com/henrypp/simplewall)** | The reference implementation for programming WFP from user mode. Phase 5 here follows its approach and its hard-won safety lessons. |
-| **Little Snitch** / **[LuLu](https://objective-see.org/products/lulu.html)** / **[OpenSnitch](https://github.com/evilsocket/opensnitch)** | The per-app outbound firewall category on macOS and Linux. |
-| **[Sysmon](https://learn.microsoft.com/sysinternals/downloads/sysmon)** | Event 22 logs DNS queries with the originating image — the same ETW source, aimed at SIEMs rather than privacy. |
-| **[webxray](https://github.com/timlib/webXray)**, **[Blacklight](https://themarkup.org/blacklight)** | CDP-driven third-party measurement with company attribution — close to `--inspect`. |
-| **Pi-hole**, **AdGuard Home** | DNS sinkholing, but beside the machine, so no process attribution. |
 
 **What is unusual here** is the pairing: OS-level per-process attribution *and*
 in-browser request capture in one database. Firewalls do not inspect browser
@@ -311,53 +299,6 @@ which restores working DNS regardless.
 
 ---
 
-## Non-goals
-
-Decrypting TLS. Installing root certificates. Monitoring other devices.
-Monitoring other users of this machine. Passive TLS SNI sniffing — Encrypted
-Client Hello makes that a shrinking capability, so the architecture does not
-depend on it.
-
----
-
-## Notes from building it
-
-Things that cost real time, recorded so they cost someone else less:
-
-- **ETW sessions are machine-wide and outlive your process.** If the collector
-  crashes, the session persists and a restart fails with "already exists". Sweep
-  stale sessions by name on startup.
-- **`EventsLost` must be read before the session is stopped.** Reading it after
-  throws `ERROR_WMI_INSTANCE_NOT_FOUND` — the diagnostic kills the run it was
-  meant to report on.
-- **`Microsoft-Windows-Kernel-Process` hides `ImageName` from TraceEvent.** The
-  field sits after a `win:SID`, which the dynamic parser cannot decode, so it
-  truncates the payload. Use the kernel process provider's typed parser instead.
-- **Real-time ETW delivery is buffered.** A callback commonly runs a second or
-  more after the event. Resolve PID → name at process *start*, never at callback
-  time, or every short-lived process is unattributable.
-- **Windows returns some A records as IPv4-mapped IPv6** (`::ffff:20.50.88.245`)
-  and others as dotted quads, for the same query type. Normalise, or one host
-  keys twice.
-- **Kernel-Network reports addresses as integers and ports in network byte
-  order.** `16777343` is `127.0.0.1`; port `-5868` is `5353`. Both look plausible
-  when misread.
-- **Which endpoint is "remote" depends on direction**, and guessing wrong splits
-  each connection's send and receive halves into separate rows. Decide it by
-  checking which address belongs to a local interface, not by trusting field
-  names.
-- **Tracker Radar's `entity_map.json` is keyed by company**, with domains in a
-  `properties` array — not keyed by domain. Parsing it the obvious way loads
-  19,148 entries that match nothing.
-- **Never publish two self-contained applications into the same directory.** They
-  overwrite each other's copies of shared framework assemblies, and nothing
-  complains until runtime. Here the installed dashboard returned 500 on every JSON
-  response — but served plain HTML fine — because the app's build of
-  `System.Text.Json` (1.5 MB) had landed on top of the engine's (644 KB). Each
-  application now publishes into its own folder.
-
----
-
 ## Data sources and licences
 
 Datasets are **downloaded at runtime** into `data/` and are **not redistributed
@@ -380,25 +321,6 @@ Also uses [Microsoft.Diagnostics.Tracing.TraceEvent](https://github.com/microsof
 (MIT) and `Microsoft.Data.Sqlite` (MIT).
 
 ---
-
-## Status
-
-All six phases built: capture, storage, enrichment, dashboard, browser inspection,
-DNS sinkhole, per-application firewall blocking, desktop application, installer and
-HTML reports. 130 tests.
-
-**Boot-time capture uses a scheduled task running as SYSTEM, not a Windows
-Service.** A service would need Service Control Manager plumbing for no practical
-gain: the task starts at the same point, runs with the same privileges, and can be
-inspected and removed with `schtasks`, which is one less bespoke mechanism to trust.
-Stated here because the original plan called for a service.
-
-Known gaps, beyond [what this cannot do](#what-this-cannot-do): no alerting yet
-(reports are generated on demand rather than pushed), and `--inspect` supports
-Chromium browsers only — Firefox exposes a different debugging protocol.
-
-Personal project, built for one machine. Read the Safety section before using the
-blocking features.
 
 ## Licence
 
